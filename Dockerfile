@@ -5,20 +5,20 @@ FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-# Enable pnpm
-RUN corepack enable
+# Enable Yarn 1, matching yarn.lock
+RUN corepack enable && corepack prepare yarn@1.22.22 --activate
 
 # Copy dependency manifests
-COPY package.json pnpm-lock.yaml ./
+COPY package.json yarn.lock ./
 
 # Install dependencies
-RUN pnpm install --frozen-lockfile
+RUN yarn install --frozen-lockfile
 
 # Copy application source
 COPY . .
 
 # Build application
-RUN pnpm run build
+RUN yarn build
 
 
 # ==========================================
@@ -30,14 +30,14 @@ WORKDIR /app
 
 ENV NODE_ENV=production
 
-# Enable pnpm
-RUN corepack enable
+# Enable Yarn 1, matching yarn.lock
+RUN corepack enable && corepack prepare yarn@1.22.22 --activate
 
 # Copy dependency manifests
-COPY package.json pnpm-lock.yaml ./
+COPY package.json yarn.lock ./
 
 # Install production dependencies
-RUN pnpm install --prod --frozen-lockfile
+RUN yarn install --frozen-lockfile --production && yarn cache clean
 
 # Copy compiled application
 COPY --from=builder /app/dist ./dist

@@ -29,20 +29,22 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v6
         with:
-          node-version: 22
-          cache: npm
+          node-version: 24
+ 
+      - name: Enable Yarn
+        run: corepack enable && corepack prepare yarn@1.22.22 --activate
  
       - name: Install dependencies
-        run: npm ci
+        run: yarn install --frozen-lockfile
  
       - name: Lint
-        run: npm run lint
+        run: yarn lint
  
       - name: Unit tests
-        run: npm run test
+        run: yarn test
  
       - name: Build application
-        run: npm run build
+        run: yarn build
  
   docker:
     name: Docker Build and Publish
