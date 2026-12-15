@@ -1,30 +1,53 @@
-FROM node:22-bookworm-slim AS build
+# ==========================================
+# Stage 1: Build
+# ==========================================
+FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-RUN corepack enable && corepack prepare yarn@1.22.22 --activate
+# Enable pnpm
+RUN corepack enable
 
-COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile
+# Copy dependency manifests
+COPY package.json pnpm-lock.yaml ./
 
+# Install dependencies
+RUN pnpm install --frozen-lockfile
+
+# Copy application source
 COPY . .
-RUN yarn build
 
-FROM node:22-bookworm-slim AS prod
+# Build application
+RUN pnpm run build
+
+
+# ==========================================
+# Stage 2: Production
+# ==========================================
+FROM node:22-alpine AS production
 
 WORKDIR /app
 
 ENV NODE_ENV=production
 
-RUN corepack enable && corepack prepare yarn@1.22.22 --activate
+# Enable pnpm
+RUN corepack enable
 
-COPY package.json yarn.lock ./
-RUN yarn install --frozen-lockfile --production && yarn cache clean
+# Copy dependency manifests
+COPY package.json pnpm-lock.yaml ./
 
-COPY --from=build /app/dist ./dist
+# Install production dependencies
+RUN pnpm install --prod --frozen-lockfile
 
+# Copy compiled application
+COPY --from=builder /app/dist ./dist
+
+# Set ownership
+RUN chown -R node:node /app
+
+# Switch to non-root user
 USER node
 
 EXPOSE 3000
 
-CMD ["node", "dist/main"]
+CMD ["node", "dist/main.js"]
